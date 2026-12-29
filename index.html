@@ -36,10 +36,28 @@ footer{flex:none;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-
 #callbar{flex:none;display:flex;gap:8px;align-items:center;padding:12px 14px;background:var(--panel);border-bottom:2px solid var(--brand)}
 #callbar span{flex:1;font-weight:600}
 #end{background:#c6283d;color:#fff}
+header{padding:10px 12px;min-height:60px}
+header strong{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hav{width:36px;height:36px}
+#search{flex:none;margin:8px 12px}
+.row{cursor:pointer;background:transparent;border:0;padding:10px 16px}
+.av{width:50px;height:50px;font-size:19px}
+.info{flex:1;min-width:0;border-bottom:1px solid var(--line);padding:4px 0 10px}
+.top{display:flex;justify-content:space-between;gap:8px}
+.top b{font-size:17px}
+.info small,.top time{display:block;color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top time{font-size:12px}
+#chat .label{padding:8px 16px;text-align:left;font-size:13px}
+#chat.talk{background-image:radial-gradient(var(--line) 1.5px,transparent 1.5px);background-size:22px 22px}
+.day{align-self:center;font-size:12px;color:var(--soft);background:var(--panel);padding:4px 12px;border-radius:12px;margin:6px 0}
+.msg{display:flex;flex-wrap:wrap;column-gap:10px;align-items:flex-end;justify-content:flex-end}
+.msg time{font-size:10px}
+#send{min-width:46px;height:46px}
+#pic{width:46px;height:46px;padding:0;background:transparent;font-size:22px}
 </style>
 </head>
 <body>
-<header><button id="back" hidden aria-label="Back">‹</button><strong id="title">BUBBL</strong><button id="call" hidden aria-label="Voice call">📞</button><button id="kill" hidden>Remove</button><button id="out" hidden>Log out</button></header>
+<header><button id="back" hidden aria-label="Back">‹</button><div id="hav" class="av" hidden></div><strong id="title">BUBBL</strong><button id="call" hidden aria-label="Voice call">📞</button><button id="add" hidden aria-label="Add friend">＋ Add</button><button id="kill" hidden>Remove</button><button id="out" hidden>Log out</button></header>
 <div id="callbar" hidden><span id="calltext"></span><button id="ans" class="on">Answer</button><button id="end">Hang up</button></div>
 <audio id="audio" autoplay playsinline></audio>
 <div id="auth">
@@ -48,6 +66,7 @@ footer{flex:none;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-
 <button id="login" class="on">Log in</button>
 <button id="signup">Sign up</button>
 </div>
+<input id="search" placeholder="Search chats" autocorrect="off" autocapitalize="none" hidden>
 <div id="chat" hidden></div>
 <p id="status"></p>
 <footer id="bar" hidden><button id="pic" hidden aria-label="Send photo">📷</button><input id="file" type="file" accept="image/*" hidden><input id="box" maxlength="500" aria-label="Type here"><button id="send">Send</button></footer>
@@ -84,36 +103,60 @@ function typing(on){
   b.spellcheck=on;
   b.blur();
 }
-function home(){
-  if(stopChat) stopChat();
-  stopChat=friend=null;
-  typing(false);
-  $("title").textContent="BUBBL · "+name;
-  $("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=true;
-  $("out").hidden=false;
-  $("box").value="";
-  $("box").placeholder="Add friend by username";
-  $("send").textContent="Add";
-  const c=$("chat");
+let previews={},watching={};
+const colour=n=>"hsl("+[...n].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7)+" 55% 48%)";
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+const stamp=t=>new Date(t).toDateString()===new Date().toDateString()?clock(t):new Date(t).toLocaleDateString([],{day:"numeric",month:"short"});
+function watch(){
+  for(const id in watching) if(!friends[id]){watching[id]();delete watching[id];delete previews[id]}
+  for(const id in friends) if(!watching[id])
+    watching[id]=onValue(query(r(path(id)),limitToLast(1)),s=>{
+      s.forEach(m=>{previews[id]=m.val()});
+      if(!friend) list();
+    },()=>{});
+}
+function list(){
+  const c=$("chat"),find=$("search").value.trim().toLowerCase();
   c.className="";
   c.innerHTML="";
-  const person=(id,label)=>{
+  const person=(label,sub,time)=>{
     const row=el("div","",c);row.className="row";
-    el("div",label[0].toUpperCase(),row).className="av";
-    el("span",label,row);
+    const av=el("div",label[0].toUpperCase(),row);av.className="av";av.style.background=colour(label);
+    const info=el("div","",row);info.className="info";
+    const top=el("div","",info);top.className="top";
+    el("b",label,top);
+    el("time",time,top);
+    el("small",sub,info);
     return row;
   };
   for(const id in requests){
-    const row=person(id,requests[id]);
+    const row=person(requests[id],"Wants to be your friend","");
     el("button","Accept",row,()=>update(r("/"),{
       ["friends/"+me+"/"+id]:requests[id],
       ["friends/"+id+"/"+me]:name,
       ["requests/"+me+"/"+id]:null,
       ["requests/"+id+"/"+me]:null}).catch(fail)).className="on";
-    el("button","Decline",row,()=>remove(r("requests/"+me+"/"+id)).catch(fail));
+    el("button","✕",row,()=>remove(r("requests/"+me+"/"+id)).catch(fail));
   }
-  for(const id in friends) person(id,friends[id]).onclick=()=>openChat(id);
-  if(!c.children.length) el("p","No friends yet. Add one below.",c);
+  Object.keys(friends)
+    .filter(id=>friends[id].includes(find))
+    .sort((a,b)=>(previews[b]?.at||0)-(previews[a]?.at||0))
+    .forEach(id=>{
+      const m=previews[id];
+      person(friends[id],!m?"Tap to say hi":m.img?"📷 Photo":(m.from===me?"You: ":"")+m.text,m?stamp(m.at):"").onclick=()=>openChat(id);
+    });
+  if(!c.children.length) el("p",find?"No chats found":"No chats yet. Tap ＋ Add to find a friend.",c);
+  el("p","Your username: "+name,c).className="label";
+}
+function home(){
+  if(stopChat) stopChat();
+  stopChat=friend=null;
+  typing(false);
+  $("title").textContent="BUBBL";
+  $("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=$("hav").hidden=$("bar").hidden=true;
+  $("out").hidden=$("add").hidden=$("search").hidden=false;
+  $("box").value="";
+  list();
 }
 const path=id=>"chats/"+[me,id].sort().join("/");
 function openChat(id){
@@ -121,22 +164,29 @@ function openChat(id){
   typing(true);
   say("");
   $("title").textContent=friends[id];
+  $("hav").textContent=friends[id][0].toUpperCase();
+  $("hav").style.background=colour(friends[id]);
+  $("hav").hidden=$("bar").hidden=false;
+  $("add").hidden=$("search").hidden=true;
   $("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=false;
   $("out").hidden=true;
   $("box").value="";
   $("box").placeholder="Message";
-  $("send").textContent="Send";
+  $("send").textContent="➤";
+  let day;
   const c=$("chat");
   c.className="talk";
   c.innerHTML="";
   const down=()=>c.scrollTop=c.scrollHeight;
   stopChat=onChildAdded(query(r(path(id)),limitToLast(50)),s=>{
-    const m=s.val(),d=el("div","",c);
+    const m=s.val(),today=new Date(m.at).toDateString();
+    if(today!==day){day=today;el("div",new Date(m.at).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"}),c).className="day"}
+    const d=el("div","",c);
     d.className="msg"+(m.from===me?" me":"");
     if(m.img && m.img.startsWith("data:image/jpeg;base64,")){
       const i=el("img","",d);i.alt="Photo";i.onload=down;i.src=m.img;
     }else el("span",m.text,d);
-    el("time",new Date(m.at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),d);
+    el("time",clock(m.at),d);
     down();
   },fail);
 }
@@ -277,6 +327,9 @@ onAuthStateChanged(auth,async user=>{
   stops.forEach(f=>f());stops=[];
   if(stopChat) stopChat();
   stopChat=friend=null;friends={};requests={};
+  Object.values(watching).forEach(f=>f());watching={};previews={};
+  $("search").value="";
+  $("add").hidden=$("search").hidden=$("hav").hidden=true;
   const on=!!user;
   $("auth").hidden=on;
   $("chat").hidden=$("bar").hidden=!on;
@@ -289,10 +342,11 @@ onAuthStateChanged(auth,async user=>{
     if(!(await get(r("usernames/"+name))).exists()) await set(r("usernames/"+name),me);
     if(!(await get(r("users/"+me))).exists()) await set(r("users/"+me),{name});
   }catch(e){return fail(e)}
+  home();
   stops=[
-    onValue(r("friends/"+me),s=>{friends=s.val()||{};if(!friend||!friends[friend]) home()},fail),
+    onValue(r("friends/"+me),s=>{friends=s.val()||{};watch();if(!friend) list();else if(!friends[friend]) home()},fail),
     onValue(r("calls/"+me),incoming,fail),
-    onValue(r("requests/"+me),s=>{requests=s.val()||{};if(!friend) home()},fail)
+    onValue(r("requests/"+me),s=>{requests=s.val()||{};if(!friend) list()},fail)
   ];
 });
 $("login").onclick=()=>enter(false);
@@ -302,6 +356,13 @@ $("ans").onclick=answer;
 $("end").onclick=()=>end("Call ended");
 $("out").onclick=()=>{end();$("pass").value="";signOut(auth)};
 $("back").onclick=home;
+$("search").oninput=list;
+$("add").onclick=()=>{
+  $("bar").hidden=!$("bar").hidden;
+  $("box").placeholder="Friend's username";
+  $("send").textContent="Add";
+  if(!$("bar").hidden) $("box").focus();
+};
 $("send").onclick=send;
 $("pic").onclick=()=>$("file").click();
 $("file").onchange=photo;
