@@ -33,10 +33,15 @@ footer{flex:none;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-
 #box{flex:1}
 #status{flex:none;padding:6px 14px;font-size:14px}
 #status:empty{display:none}
+#callbar{flex:none;display:flex;gap:8px;align-items:center;padding:12px 14px;background:var(--panel);border-bottom:2px solid var(--brand)}
+#callbar span{flex:1;font-weight:600}
+#end{background:#c6283d;color:#fff}
 </style>
 </head>
 <body>
-<header><button id="back" hidden aria-label="Back">‹</button><strong id="title">BUBBL</strong><button id="kill" hidden>Remove</button><button id="out" hidden>Log out</button></header>
+<header><button id="back" hidden aria-label="Back">‹</button><strong id="title">BUBBL</strong><button id="call" hidden aria-label="Voice call">📞</button><button id="kill" hidden>Remove</button><button id="out" hidden>Log out</button></header>
+<div id="callbar" hidden><span id="calltext"></span><button id="ans" class="on">Answer</button><button id="end">Hang up</button></div>
+<audio id="audio" autoplay playsinline></audio>
 <div id="auth">
 <input id="user" autocomplete="username" autocorrect="off" autocapitalize="none" placeholder="Username (not your real name)" maxlength="20">
 <input id="pass" type="password" autocomplete="current-password" placeholder="Password (6+ characters)">
@@ -49,7 +54,7 @@ footer{flex:none;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {getDatabase,ref,push,set,get,update,remove,onValue,onChildAdded,query,limitToLast,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import {getDatabase,ref,push,set,get,update,remove,onValue,onChildAdded,query,limitToLast,serverTimestamp,onDisconnect} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 const firebaseConfig = {
   apiKey: "AIzaSyAWvpgSqSo5j79vPYqS4dD43e5O0znpyJU",
   authDomain: "my-chat-app-264bf.firebaseapp.com",
@@ -84,7 +89,7 @@ function home(){
   stopChat=friend=null;
   typing(false);
   $("title").textContent="BUBBL · "+name;
-  $("back").hidden=$("kill").hidden=$("pic").hidden=true;
+  $("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=true;
   $("out").hidden=false;
   $("box").value="";
   $("box").placeholder="Add friend by username";
@@ -116,7 +121,7 @@ function openChat(id){
   typing(true);
   say("");
   $("title").textContent=friends[id];
-  $("back").hidden=$("kill").hidden=$("pic").hidden=false;
+  $("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=false;
   $("out").hidden=true;
   $("box").value="";
   $("box").placeholder="Message";
@@ -160,6 +165,93 @@ async function photo(){
     say("");
   }catch(e){fail(e)}
 }
+let call;
+const who=id=>friends[id]||"Your friend";
+function bar(text,ringing){
+  $("callbar").hidden=false;
+  $("calltext").textContent=text;
+  $("ans").hidden=!ringing;
+  $("end").textContent=ringing?"Decline":"Hang up";
+}
+function end(msg){
+  const c=call;
+  if(!c) return;
+  call=null;
+  if(c.stop) c.stop();
+  if(c.pc) c.pc.close();
+  if(c.mic) c.mic.getTracks().forEach(t=>t.stop());
+  if(c.ref) remove(c.ref).catch(()=>{});
+  $("audio").srcObject=null;
+  $("callbar").hidden=true;
+  say(msg||"");
+}
+async function connect(c){
+  const mic=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(call!==c){mic.getTracks().forEach(t=>t.stop());return false}
+  c.mic=mic;
+  c.pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+  mic.getTracks().forEach(t=>c.pc.addTrack(t,mic));
+  c.pc.ontrack=e=>{$("audio").srcObject=e.streams[0];$("audio").play().catch(()=>{})};
+  c.pc.onconnectionstatechange=()=>{
+    if(call!==c) return;
+    if(c.pc.connectionState==="connected") bar("In a call with "+who(c.peer));
+    if(c.pc.connectionState==="failed") end("Call couldn't connect on this network");
+  };
+  return true;
+}
+async function describe(c,d){
+  await c.pc.setLocalDescription(d);
+  await new Promise(done=>{
+    if(c.pc.iceGatheringState==="complete") return done();
+    c.pc.addEventListener("icegatheringstatechange",()=>{if(c.pc.iceGatheringState==="complete") done()});
+    setTimeout(done,3000);
+  });
+  return c.pc.localDescription.sdp;
+}
+async function startCall(){
+  if(call||!friend) return;
+  const c=call={peer:friend};
+  bar("Calling "+who(c.peer)+"...");
+  try{
+    if(!await connect(c)) return;
+    const offer=await describe(c,await c.pc.createOffer());
+    if(call!==c) return;
+    const spot=r("calls/"+c.peer);
+    await set(spot,{from:me,offer,at:serverTimestamp()}).catch(()=>{throw{code:"They're busy, try later"}});
+    if(call!==c) return remove(spot);
+    c.ref=spot;
+    onDisconnect(spot).remove();
+    c.stop=onValue(spot,s=>{
+      const d=s.val();
+      if(!d||d.from!==me) return end("Call ended");
+      if(d.answer&&c.pc.signalingState==="have-local-offer") c.pc.setRemoteDescription({type:"answer",sdp:d.answer}).catch(fail);
+    },()=>end("Call ended"));
+    setTimeout(()=>{if(call===c&&!c.pc.currentRemoteDescription) end("No answer")},45000);
+  }catch(e){if(call===c){end();fail(e)}}
+}
+async function answer(){
+  const c=call;
+  if(!c||!c.offer||c.mic) return;
+  $("ans").hidden=true;
+  try{
+    if(!await connect(c)) return;
+    await c.pc.setRemoteDescription({type:"offer",sdp:c.offer});
+    const sdp=await describe(c,await c.pc.createAnswer());
+    if(call!==c) return;
+    onDisconnect(c.ref).remove();
+    await set(r("calls/"+me+"/answer"),sdp);
+  }catch(e){if(call===c){end();fail(e)}}
+}
+function incoming(s){
+  const d=s.val();
+  if(call&&call.offer){
+    if(!d||d.from!==call.peer) end("Call ended");
+  }else if(d&&!call){
+    if(d.answer) return remove(r("calls/"+me));
+    call={peer:d.from,offer:d.offer,ref:r("calls/"+me)};
+    bar(who(d.from)+" is calling",true);
+  }
+}
 async function send(){
   const text=$("box").value.trim();
   if(!text) return;
@@ -188,7 +280,7 @@ onAuthStateChanged(auth,async user=>{
   const on=!!user;
   $("auth").hidden=on;
   $("chat").hidden=$("bar").hidden=!on;
-  $("out").hidden=!on;$("back").hidden=$("kill").hidden=$("pic").hidden=true;
+  $("out").hidden=!on;$("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=true;
   $("title").textContent="BUBBL";
   say("");
   if(!on) return;
@@ -199,12 +291,16 @@ onAuthStateChanged(auth,async user=>{
   }catch(e){return fail(e)}
   stops=[
     onValue(r("friends/"+me),s=>{friends=s.val()||{};if(!friend||!friends[friend]) home()},fail),
+    onValue(r("calls/"+me),incoming,fail),
     onValue(r("requests/"+me),s=>{requests=s.val()||{};if(!friend) home()},fail)
   ];
 });
 $("login").onclick=()=>enter(false);
 $("signup").onclick=()=>enter(true);
-$("out").onclick=()=>{$("pass").value="";signOut(auth)};
+$("call").onclick=startCall;
+$("ans").onclick=answer;
+$("end").onclick=()=>end("Call ended");
+$("out").onclick=()=>{end();$("pass").value="";signOut(auth)};
 $("back").onclick=home;
 $("send").onclick=send;
 $("pic").onclick=()=>$("file").click();
@@ -212,6 +308,7 @@ $("file").onchange=photo;
 $("kill").onclick=()=>{
   const id=friend;
   if(!confirm("Remove this friend?")) return;
+  if(call&&call.peer===id) end();
   home();
   update(r("/"),{["friends/"+me+"/"+id]:null,["friends/"+id+"/"+me]:null}).catch(fail);
 };
