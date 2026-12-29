@@ -24,6 +24,12 @@ header{align-items:center}header strong{flex:1;font-size:20px}
 #auth{padding:20px;display:flex;flex-direction:column;gap:10px}
 #auth input{flex:none}
 time{display:block;font-size:11px;opacity:.7;text-align:right}
+html,body{overflow:hidden}
+body{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh}
+header,footer,#status{flex:none}
+#status:empty{display:none}
+#chat,#auth{min-height:0;overflow-y:auto}
+#chat>*{flex:none}
 </style>
 </head>
 <body>
@@ -156,6 +162,11 @@ $("out").onclick=()=>{$("pass").value="";signOut(auth)};
 $("back").onclick=home;
 $("send").onclick=send;
 $("box").onkeydown=e=>{if(e.key==="Enter")send()};
+if(window.visualViewport){
+  const fit=()=>{document.body.style.height=visualViewport.height+"px";scrollTo(0,0)};
+  visualViewport.addEventListener("resize",fit);
+  fit();
+}
 </script>
 </body>
 </html>
