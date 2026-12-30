@@ -1065,6 +1065,42 @@ const lastEnd=end;
 end=function(msg){stopShare();share.hidden=true;lastEnd(msg)};
 }
 /* ===== end of call screen ===== */
+  /* ===== BUBBL: one-time QR codes ===== */
+{
+const box=document.body.appendChild(document.createElement("dialog"));
+const show=async()=>{
+  try{
+    const {default:qrcode}=await import("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm");
+    const code=crypto.randomUUID();
+    await set(r("qr/"+code),{from:me,at:serverTimestamp()});
+    const q=qrcode(0,"M");
+    q.addData(location.origin+location.pathname+"#add="+code);q.make();
+    box.textContent="";
+    el("p","Scan to add "+name+". Works once, for 10 minutes.",box).style.maxWidth="260px";
+    const img=el("img","",box);img.src=q.createDataURL(6,24);img.alt="QR code";
+    img.style.cssText="display:block;width:260px;margin:10px auto";
+    btn("Close",box,()=>box.close());
+    box.showModal();
+  }catch(e){fail(e)}
+};
+btn("My QR code",$("addrow"),show);
+const claim=async()=>{
+  const code=location.hash.match(/^#add=([\w-]+)$/)?.[1];
+  if(!code||!auth.currentUser) return;
+  const uid=auth.currentUser.uid,myName=auth.currentUser.email.split("@")[0];
+  history.replaceState(null,"",location.pathname);
+  try{
+    const d=(await get(r("qr/"+code))).val();
+    if(!d) return say("That code has been used or has expired");
+    if(d.from===uid) return say("That's your own code");
+    if((await get(r("friends/"+uid+"/"+d.from))).exists()) return say("You're already friends");
+    await update(r("/"),{["requests/"+d.from+"/"+uid]:myName,["qr/"+code]:null});
+    say("Friend request sent");
+  }catch(e){say("That code has expired or can't be used")}
+};
+onAuthStateChanged(auth,u=>{if(u) setTimeout(claim,1500)});
+addEventListener("hashchange",claim);
+}
 </script>
 </body>
 </html>
