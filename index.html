@@ -970,6 +970,45 @@ const delGroup=btn("Delete group",$("menu"),async()=>{
 $("menuclose").before(delGroup);
 const showGroupMenu=$("menu").showModal.bind($("menu"));
 $("menu").showModal=()=>{delGroup.hidden=!groups[friend]||info.owner!==me;showGroupMenu()};
+  /* ===== BUBBL: YouTube, TikTok and Instagram players ===== */
+function video(link){
+  let u;try{u=new URL(link)}catch{return}
+  const h=u.hostname.replace(/^(www|m)\./,""),p=u.pathname;let m;
+  if(h==="youtu.be"||h==="youtube.com"){
+    const id=h==="youtu.be"?p.slice(1):u.searchParams.get("v")||p.match(/^\/(?:shorts|live)\/([\w-]+)/)?.[1];
+    if(/^[\w-]{11}$/.test(id||"")) return {name:"YouTube",src:"https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&playsinline=1",thumb:"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg",tall:p.startsWith("/shorts/")};
+  }
+  if(h==="tiktok.com"&&(m=p.match(/\/video\/(\d+)/))) return {name:"TikTok",src:"https://www.tiktok.com/player/v1/"+m[1],tall:true};
+  if(h==="instagram.com"&&(m=p.match(/\/(p|reel|tv)\/([\w-]+)/))) return {name:"Instagram",src:"https://www.instagram.com/"+m[1]+"/"+m[2]+"/embed",tall:true};
+}
+document.head.insertAdjacentHTML("beforeend","<style>.vid{display:block;width:240px;max-width:100%;padding:0;overflow:hidden;border-radius:10px;margin:4px 0;background:#000;color:#fff}.vid img{width:100%;aspect-ratio:16/9;object-fit:cover}.vid span{display:block;padding:10px}#player{padding:8px;width:min(92vw,720px)}#player.tall{width:min(92vw,380px)}#player iframe{width:100%;aspect-ratio:16/9;border:0;display:block;margin-bottom:8px}#player.tall iframe{aspect-ratio:auto;height:72vh}</style>");
+const player=document.body.appendChild(document.createElement("dialog"));
+player.id="player";
+player.onclose=()=>player.textContent="";
+function play(v){
+  player.className=v.tall?"tall":"";
+  const f=document.createElement("iframe");
+  f.src=v.src;f.allow="autoplay; fullscreen; encrypted-media; picture-in-picture";f.referrerPolicy="strict-origin-when-cross-origin";
+  player.append(f);
+  btn("Close",player,()=>player.close());
+  player.showModal();
+}
+const videoDraw=draw;
+draw=function(toEnd){
+  videoDraw(toEnd);
+  $("chat").querySelectorAll(".msg").forEach(d=>{
+    const a=d.querySelector("span a"),v=a&&video(a.href);
+    if(!v) return;
+    const card=document.createElement("button");card.className="vid";
+    if(v.thumb) el("img","",card).src=v.thumb;
+    el("span","▶ Play "+v.name,card);
+    card.onclick=e=>{e.stopPropagation();play(v)};
+    d.querySelector("time").before(card);
+  });
+  if(toEnd) $("chat").scrollTop=$("chat").scrollHeight;
+};
+const videoLeave=leave;
+leave=function(){videoLeave();player.close()};
 </script>
 </body>
 </html>
