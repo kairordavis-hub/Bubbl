@@ -3,10 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>BUBBL</title>
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAFTElEQVR42u3bS2wUdRzA8dndabuv7hYLLdQaChUpkCDIAaXBGo3BBCOJMSE0Gp8nPeCJU4keAA0XY6LEBGJMVGKkJFLjIyFYA402TYsstoW4QsojLdht983udmd3PHhZZ3ahwHTmP5vv5zi7+ef3n3w7M0yLY3tXSALKcXIKQBwgDhAHiAPEAeIAcYA4QBwgDoA4QBwgDhAHiAPEAeIAcYA4QBwAcYA4QBwgDhAHiAPEAeIAcYA4AOIAcYA4QBwgDhAHiAPEAeIAcYA4AOIAcYA4QBwgDhAHiAPEAeIAcQDEAeIAcYA4QBwgDhAHiAPEAeIAiAPEAeIAcYA4QBwgDhAHiAPEAeIAiAPEAeLAgpKNXa5nf9vjnYFKn6qqlMsVc9liLKpMXs9dCmeHBxN//5W52wW7d4wn4krZ73/25erWh+pKjyQThV0vjFk16v0seA/bFzqO23M4JLfb6XY7gw3y8hXuJ7YGX36jOXzx1uFPp8b/TAv1Q2P4qDbau0C3lVUd3gMfrdzyZFD8y6zhowq+dyGeOWTZsXtPa8MiWfw+DB9V5L2L8kDq87ueenaRLR7TDB9V2L2bEWzpA1QgKHes87719rKW1jrN19Zv9H337bS1p8PwUW20d+uvHIm4MvRb4oP3rug/eqCxRqhTY/ioNtq7lbeVictZRVE1B/NzqoAnyPBRbbR3a+JYvtItyw7NwanJnIAnyPBRbbR3sx+S6wOujrW+N99Zpv/o1M9RoU6N4aPaaO/mxXH0xNo7fudMfyx0NmX56TB8VBvt3forh16hoP7UN3vk0KT4/4g1fFTB9279e45rE7lzI0klr4ofh+GjCr536+Noa3f37Gvbu7+tzi36r4gNH1XwvYsy0+bOwLt7WiU7MHxUYfdu9htSWXY0LqnZvCXQ/Vqzv95V+rWtTzf8cGJmNPS/X1GWveQ6Kyftcjl0rxCK5oxqzoLVfOVQFPXm1Fzf8ci+ngn9p89s0/6KIZUs6L/m9bkqre/xaHeUShXMGdX8Bav2tjIaSsei2r9YeXi1V3MkmSjzVy0tD9aWXdPrc+l/vZmIF8wZ1cIFq/CZw6G9A0j19dpLwqVwmb+V2rDJX3bBsscvhzPmjGrtglUVx6OP+YMN8h1vAWPny9yGtz3f2LxUe/GorXXsfKVJ/+WyKyzEqBYuaOMH0lJut3NxU01nV/DFnUv0n96YnNMcic4q50ZSmkuCx+s8+En7V5/fHBlKxqOK1+dcs86369Wm9lUe3T1FGR5KmjOq+QtWQxzzeYX8n8GBuP7gsa//0d8vGhfX7J7HP//6eiO5bNG0UU1YcD5rZrPFl54brZ73HJIkXZ3I/noqpj8eOpvq643cw4Ljo+neb6bNHFWcBW3/QFpqJpL/8P2rlV4kHzk0dfLH2bta8MLorQN7ryzEm+nbjyrCgnZ95tBTi1L/yegXh2/MRvKVvlMsqh8fvP7HcKr79WbNf0vRi8eU749Hjh2dLhRU80e1dkF7x6Gq0lyumMkUZyL5axO5C2Pp3wcS8zw1p3+JnemPrd/o37DJ/8ga79KWWr/f5fE6c1k1nS7MRPLhi5mx8+nBgXjeiJ/C+xnVnAUX/F3D9q6QBAj+QAriAHGAOEAcIA6AOEAcIA4QB4gDxAHiAHGAOEAcAHGAOEAcIA4QB4gDxAHiAHGAOEAcAHGAOEAcIA4QB4gDxAHiAHGAOADiAHGAOEAcIA4QB4gDxAHiAHEAxAHiAHGAOEAcIA4QB4gDxAHiAHEAxAHiAHGAOEAcIA4QB4gDxAHiAIgDxAHiAHGAOEAcIA4QB6rSv0OIsSV7IhTIAAAAAElFTkSuQmCC">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAFTElEQVR42u3bS2wUdRzA8dndabuv7hYLLdQaChUpkCDIAaXBGo3BBCOJMSE0Gp8nPeCJU4keAA0XY6LEBGJMVGKkJFLjIyFYA402TYsstoW4QsojLdht983udmd3PHhZZ3ahwHTmP5vv5zi7+ef3n3w7M0yLY3tXSALKcXIKQBwgDhAHiAPEAeIAcYA4QBwgDoA4QBwgDhAHiAPEAeIAcYA4QBwAcYA4QBwgDhAHiAPEAeIAcYA4AOIAcYA4QBwgDhAHiAPEAeIAcYA4AOIAcYA4QBwgDhAHiAPEAeIAcQDEAeIAcYA4QBwgDhAHiAPEAeIAiAPEAeIAcYA4QBwgDhAHiAPEAeIAiAPEAeLAgpKNXa5nf9vjnYFKn6qqlMsVc9liLKpMXs9dCmeHBxN//5W52wW7d4wn4krZ73/25erWh+pKjyQThV0vjFk16v0seA/bFzqO23M4JLfb6XY7gw3y8hXuJ7YGX36jOXzx1uFPp8b/TAv1Q2P4qDbau0C3lVUd3gMfrdzyZFD8y6zhowq+dyGeOWTZsXtPa8MiWfw+DB9V5L2L8kDq87ueenaRLR7TDB9V2L2bEWzpA1QgKHes87719rKW1jrN19Zv9H337bS1p8PwUW20d+uvHIm4MvRb4oP3rug/eqCxRqhTY/ioNtq7lbeVictZRVE1B/NzqoAnyPBRbbR3a+JYvtItyw7NwanJnIAnyPBRbbR3sx+S6wOujrW+N99Zpv/o1M9RoU6N4aPaaO/mxXH0xNo7fudMfyx0NmX56TB8VBvt3forh16hoP7UN3vk0KT4/4g1fFTB9279e45rE7lzI0klr4ofh+GjCr536+Noa3f37Gvbu7+tzi36r4gNH1XwvYsy0+bOwLt7WiU7MHxUYfdu9htSWXY0LqnZvCXQ/Vqzv95V+rWtTzf8cGJmNPS/X1GWveQ6Kyftcjl0rxCK5oxqzoLVfOVQFPXm1Fzf8ci+ngn9p89s0/6KIZUs6L/m9bkqre/xaHeUShXMGdX8Bav2tjIaSsei2r9YeXi1V3MkmSjzVy0tD9aWXdPrc+l/vZmIF8wZ1cIFq/CZw6G9A0j19dpLwqVwmb+V2rDJX3bBsscvhzPmjGrtglUVx6OP+YMN8h1vAWPny9yGtz3f2LxUe/GorXXsfKVJ/+WyKyzEqBYuaOMH0lJut3NxU01nV/DFnUv0n96YnNMcic4q50ZSmkuCx+s8+En7V5/fHBlKxqOK1+dcs86369Wm9lUe3T1FGR5KmjOq+QtWQxzzeYX8n8GBuP7gsa//0d8vGhfX7J7HP//6eiO5bNG0UU1YcD5rZrPFl54brZ73HJIkXZ3I/noqpj8eOpvq643cw4Ljo+neb6bNHFWcBW3/QFpqJpL/8P2rlV4kHzk0dfLH2bta8MLorQN7ryzEm+nbjyrCgnZ95tBTi1L/yegXh2/MRvKVvlMsqh8fvP7HcKr79WbNf0vRi8eU749Hjh2dLhRU80e1dkF7x6Gq0lyumMkUZyL5axO5C2Pp3wcS8zw1p3+JnemPrd/o37DJ/8ga79KWWr/f5fE6c1k1nS7MRPLhi5mx8+nBgXjeiJ/C+xnVnAUX/F3D9q6QBAj+QAriAHGAOEAcIA6AOEAcIA4QB4gDxAHiAHGAOEAcAHGAOEAcIA4QB4gDxAHiAHGAOEAcAHGAOEAcIA4QB4gDxAHiAHGAOADiAHGAOEAcIA4QB4gDxAHiAHEAxAHiAHGAOEAcIA4QB4gDxAHiAHEAxAHiAHGAOEAcIA4QB4gDxAHiAIgDxAHiAHGAOEAcIA4QB6rSv0OIsSV7IhTIAAAAAElFTkSuQmCC">
+<meta name="theme-color" content="#4b3fd1">
+<meta name="apple-mobile-web-app-title" content="BUBBL">
+<meta name="description" content="BUBBL messaging, from Pixel Studios">
+<meta property="og:title" content="BUBBL">
+<meta property="og:description" content="from Pixel Studios">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{color-scheme:light dark;--bg:#fff;--wall:#efeae2;--panel:#fff;--text:#111b21;--soft:#667781;--line:#e9edef;--brand:#008069;--head:#008069;--accent:#1faa62;--mine:#d9fdd3;--link:#027eb5}
-@media(prefers-color-scheme:dark){:root{--bg:#111b21;--wall:#0b141a;--panel:#202c33;--text:#e9edef;--soft:#8696a0;--line:#2a3942;--head:#202c33;--mine:#005c4b;--link:#53bdeb}}
+:root{color-scheme:light dark;--bg:#fff;--wall:#efedf7;--panel:#fff;--text:#14142b;--soft:#6e6e8a;--line:#e6e4f0;--brand:#4b3fd1;--head:#4b3fd1;--accent:#4b3fd1;--mine:#ddd8ff;--link:#3527b8}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0e1a;--wall:#0d0e1a;--panel:#181a2b;--text:#eeeefa;--soft:#9a9ab5;--line:#2a2c42;--head:#181a2b;--accent:#7b6ff0;--mine:#3d348f;--link:#b4adff}}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{overflow:hidden}
@@ -58,24 +65,44 @@ dialog{margin:auto;border:0;border-radius:16px;padding:12px;background:var(--pan
 dialog::backdrop{background:#000b}
 #sheet button{display:block;width:220px;margin:6px 0}
 #viewer img{display:block;max-width:100%;max-height:80vh}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+.logo{font-weight:900;letter-spacing:-.04em}
+header strong.logo{font-size:25px}
+#auth .logo{font-size:52px;text-align:center;color:var(--accent);margin-bottom:12px}
+#auth input,#auth button{border-radius:12px;padding:13px 16px}
+.by{text-align:center;font-size:13px;color:var(--soft);line-height:1.5}
+.by b{display:block;font-size:16px;color:var(--text)}
+#auth .by{margin-top:28px}
+#splash{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;transition:opacity .3s,visibility .3s;animation:gone 0s 8s forwards}
+#splash .logo{grid-row:2;font-size:56px;color:var(--accent)}
+#splash .by{align-self:end;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+#splash.done{opacity:0;visibility:hidden}
+@keyframes gone{to{visibility:hidden}}
+#send svg,#send.add::after{pointer-events:none}
+#send.add svg{display:none}
+#send.add::after{content:"Add"}
+#head{flex:1;min-width:0}#head strong{display:block}#sub{display:block;font-size:12px;opacity:.85}#sub:empty{display:none}.msg time i{font-style:normal;color:#168acd;font-weight:700;letter-spacing:-3px;margin-right:3px}
 </style>
 </head>
 <body>
-<header><button id="back" hidden aria-label="Back">‹</button><div id="hav" class="av" hidden></div><strong id="title">BUBBL</strong><button id="call" hidden aria-label="Voice call">📞</button><button id="add" hidden>＋ Add</button><button id="kill" hidden>Remove</button><button id="out" hidden>Log out</button></header>
+<div id="splash"><div class="logo">BUBBL</div><div class="by">from<b>Pixel Studios</b></div></div>
+<header><button id="back" hidden aria-label="Back">‹</button><div id="hav" class="av" hidden></div><div id="head"><strong id="title" class="logo">BUBBL</strong><small id="sub"></small></div><button id="call" hidden aria-label="Voice call"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button id="add" hidden>＋ Add</button><button id="kill" hidden>Remove</button><button id="out" hidden>Log out</button></header>
 <div id="callbar" hidden><span id="calltext"></span><button id="mute" hidden>Mute</button><button id="ans" class="on">Answer</button><button id="end">Hang up</button></div>
 <audio id="audio" autoplay playsinline></audio>
 <div id="auth">
+<div class="logo">BUBBL</div>
 <input id="user" autocomplete="username" autocorrect="off" autocapitalize="none" placeholder="Username (not your real name)" maxlength="20">
 <input id="pass" type="password" autocomplete="current-password" placeholder="Password (6+ characters)">
 <button id="login" class="on">Log in</button>
 <button id="signup">Sign up</button>
+<div class="by">from<b>Pixel Studios</b></div>
 </div>
 <input id="search" placeholder="Search chats" autocorrect="off" autocapitalize="none" hidden>
 <div id="chat" hidden></div>
 <button id="down" hidden aria-label="Jump to newest">⌄</button>
 <p id="status"></p>
 <div id="replybar" hidden><span id="replytext"></span><button id="noreply" aria-label="Cancel reply">✕</button></div>
-<footer id="bar" hidden><button id="pic" hidden aria-label="Send photo">📷</button><input id="file" type="file" accept="image/*" hidden><textarea id="box" rows="1" maxlength="500" aria-label="Type here"></textarea><button id="send" class="on">➤</button></footer>
+<footer id="bar" hidden><button id="pic" hidden aria-label="Send photo"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg></button><input id="file" type="file" accept="image/*" hidden><textarea id="box" rows="1" maxlength="500" aria-label="Type here"></textarea><button id="send" class="on" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 4l17 8-17 8 3-8zM7 12h14"/></svg></button></footer>
 <dialog id="sheet"><button id="doreply">Reply</button><button id="docopy">Copy</button><button id="dodel">Delete for everyone</button><button id="doclose">Cancel</button></dialog>
 <dialog id="viewer"><img alt="Photo"></dialog>
 <script type="module">
@@ -96,7 +123,7 @@ const say=t=>$("status").textContent=t;
 const fail=e=>say("Problem: "+(e.code||e.message));
 const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-let me,name,friend,friends={},requests={},stops=[],stopChat,previews={},unread={},watching={},drafts={},pending=new Set(),reply="",picked,limit=50,msgs=[];
+let theirRead=0,online,isTyping=false,typingTimer,sentRead={},chatStops=[],me,name,friend,friends={},requests={},stops=[],stopChat,previews={},unread={},watching={},drafts={},pending=new Set(),reply="",picked,limit=50,msgs=[];
 
 function el(tag,text,parent,cls){
   const e=document.createElement(tag);
@@ -122,11 +149,36 @@ function seen(id){
   if(previews[id]) save("seen:"+me+":"+id,previews[id].at);
   unread[id]=0;
   badge();
+  markRead(id);
 }
 function badge(){
   const n=Object.values(unread).reduce((a,b)=>a+b,0);
   document.title=n?"("+n+") BUBBL":"BUBBL";
 }
+function markRead(id){
+  const m=previews[id];
+  if(!m||m.from===me||document.hidden||sentRead[id]===m.at) return;
+  sentRead[id]=m.at;
+  set(r("read/"+me+"/"+id),m.at).catch(()=>{delete sentRead[id]});
+}
+function stopTyping(){
+  clearTimeout(typingTimer);
+  if(isTyping&&friend) remove(r("typing/"+me+"/"+friend)).catch(()=>{});
+  isTyping=false;
+}
+function subtitle(typingNow){
+  $("sub").textContent=typingNow?"typing…":online===true?"online":online?"last seen "+dayName(online)+", "+clock(online):"";
+}
+function follow(id){
+  let t=false;
+  theirRead=0;online=null;
+  chatStops=[
+    onValue(r("status/"+id),s=>{online=s.val();subtitle(t)},()=>{}),
+    onValue(r("typing/"+id+"/"+me),s=>{t=!!s.val();subtitle(t)},()=>{}),
+    onValue(r("read/"+id+"/"+me),s=>{theirRead=s.val()||0;if(msgs.length) draw()},()=>{})
+  ];
+}
+const presence=()=>me&&set(r("status/"+me),document.hidden?serverTimestamp():true).catch(()=>{});
 function watch(){
   for(const id in watching) if(!friends[id]){watching[id]();delete watching[id];delete previews[id];delete unread[id]}
   for(const id in friends) if(!watching[id])
@@ -194,6 +246,7 @@ function typing(on){
   b.spellcheck=on;
 }
 function leave(){
+  stopTyping();chatStops.forEach(f=>f());chatStops=[];msgs=[];$("sub").textContent="";
   if(friend) drafts[friend]=$("box").value;
   if(stopChat) stopChat();
   stopChat=friend=null;
@@ -201,7 +254,7 @@ function leave(){
   setReply("");grow();
   $("sheet").close();$("viewer").close();
   $("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=$("hav").hidden=$("bar").hidden=$("down").hidden=true;
-  $("title").textContent="BUBBL";
+  $("title").textContent="BUBBL";$("title").classList.add("logo");
 }
 function home(){
   leave();
@@ -212,18 +265,19 @@ function home(){
 function openChat(id){
   friend=id;limit=50;
   typing(true);say("");
-  $("title").textContent=friends[id];
+  $("title").textContent=friends[id];$("title").classList.remove("logo");
   $("hav").textContent=friends[id][0].toUpperCase();
   $("hav").style.background=colour(friends[id]);
   $("hav").hidden=$("bar").hidden=$("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=false;
   $("add").hidden=$("search").hidden=$("out").hidden=true;
   $("box").value=drafts[id]||"";
   $("box").placeholder="Message";
-  $("send").textContent="➤";
+  $("send").classList.remove("add");
   delete drafts[id];grow();
   $("chat").className="talk";
   $("chat").innerHTML="";
   seen(id);
+  follow(id);
   if(!history.state) history.pushState({chat:1},"");
   listen(true);
 }
@@ -259,7 +313,8 @@ function draw(toEnd){
         else span.append(bit);
       });
     }
-    el("time",clock(m.at)+(mine?pending.has(m.key)?" 🕓":" ✓":""),d);
+    el("time",clock(m.at)+(mine?pending.has(m.key)?" 🕓":m.at<=theirRead?" ":" ✓":""),d);
+    if(mine&&!pending.has(m.key)&&m.at<=theirRead) el("i","✓✓",d.lastChild);
     d.onclick=()=>{
       if(String(getSelection())) return;
       picked=m;$("dodel").hidden=!mine;$("sheet").showModal();
@@ -396,6 +451,7 @@ async function send(){
   if(!text) return;
   $("box").value="";grow();
   if(friend){
+    stopTyping();
     const full=reply?("↩ "+reply+"\n"+text).slice(0,500):text;
     setReply("");
     return post(friend,{text:full});
@@ -419,10 +475,11 @@ function enter(make){
   (make?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,u+"@bubbl.example.com",p).catch(fail);
 }
 onAuthStateChanged(auth,async user=>{
+  setTimeout(()=>$("splash").classList.add("done"),Math.max(0,1200-performance.now()));
   stops.forEach(f=>f());stops=[];
   Object.values(watching).forEach(f=>f());
   leave();
-  friends={};requests={};watching={};previews={};unread={};drafts={};badge();
+  friends={};requests={};watching={};previews={};unread={};drafts={};badge();sentRead={};
   $("search").value="";
   $("add").hidden=$("search").hidden=true;
   const on=!!user;
@@ -437,6 +494,7 @@ onAuthStateChanged(auth,async user=>{
   }catch(e){return fail(e)}
   home();
   stops=[
+    onValue(r(".info/connected"),s=>{if(s.val()) onDisconnect(r("status/"+me)).set(serverTimestamp()).then(presence).catch(()=>{})}),
     onValue(r("friends/"+me),s=>{friends=s.val()||{};watch();if(!friend) list();else if(!friends[friend]) home()},fail),
     onValue(r("calls/"+me),incoming,fail),
     onValue(r("requests/"+me),s=>{requests=s.val()||{};if(!friend) list()},fail)
@@ -451,15 +509,15 @@ $("mute").onclick=()=>{
   const t=call?.mic?.getAudioTracks()[0];
   if(t){t.enabled=!t.enabled;$("mute").textContent=t.enabled?"Mute":"Unmute"}
 };
-$("out").onclick=()=>{end();$("pass").value="";signOut(auth)};
+$("out").onclick=()=>{end();stopTyping();$("pass").value="";set(r("status/"+me),serverTimestamp()).catch(()=>{}).finally(()=>signOut(auth))};
 $("back").onclick=()=>history.state?history.back():home();
 window.onpopstate=()=>{if(friend) home()};
-document.onvisibilitychange=()=>{if(!document.hidden&&friend) seen(friend)};
+document.onvisibilitychange=()=>{presence();if(document.hidden) stopTyping();else if(friend) seen(friend)};
 $("search").oninput=list;
 $("add").onclick=()=>{
   $("bar").hidden=!$("bar").hidden;
   $("box").placeholder="Friend's username";
-  $("send").textContent="Add";
+  $("send").classList.add("add");
   if(!$("bar").hidden) $("box").focus();
 };
 $("send").onpointerdown=e=>e.preventDefault();
@@ -473,7 +531,19 @@ $("kill").onclick=()=>{
   $("back").onclick();
   update(r("/"),{["friends/"+me+"/"+id]:null,["friends/"+id+"/"+me]:null}).catch(fail);
 };
-$("box").oninput=grow;
+$("box").oninput=()=>{
+  grow();
+  if(!friend) return;
+  if(!$("box").value) return stopTyping();
+  if(!isTyping){
+    isTyping=true;
+    const t=r("typing/"+me+"/"+friend);
+    onDisconnect(t).remove();
+    set(t,true).catch(()=>{});
+  }
+  clearTimeout(typingTimer);
+  typingTimer=setTimeout(stopTyping,3000);
+};
 $("box").onkeydown=e=>{
   if(e.key==="Enter"&&!e.isComposing&&(!friend||(!e.shiftKey&&matchMedia("(pointer:fine)").matches))){e.preventDefault();send()}
 };
