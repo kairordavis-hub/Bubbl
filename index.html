@@ -797,6 +797,161 @@ if(window.visualViewport){
   visualViewport.addEventListener("resize",fit);
   fit();
 }
+
+/* ===== BUBBL add-on: block, group invites, photos, edit, search ===== */
+let blocked={},invites={},pics={},watched={},xs=[],find="";
+friendly.PERMISSION_DENIED="You can't do that";
+const btn=(text,parent,fn,id)=>{const b=el("button",text,parent);b.onclick=fn;if(id) b.id=id;return b};
+document.head.insertAdjacentHTML("beforeend","<style>#find{flex:none;margin:6px 12px;border:1px solid var(--line)}#hav{cursor:default}header #mypic,header #findbtn{padding:6px}</style>");
+
+function paint(e,id){
+  if(!pics[id]) return;
+  e.textContent="";
+  e.style.background="center/cover url("+pics[id]+")";
+}
+function watchPic(id){
+  if(watched[id]) return;
+  watched[id]=true;
+  const stop=onValue(r("avatars/"+id),s=>{pics[id]=s.val();list();header()},()=>{delete watched[id];delete pics[id]});
+  xs.push(stop);
+}
+function header(){
+  if(!friend||!friends[friend]) return;
+  $("hav").textContent=friends[friend][0].toUpperCase();
+  $("hav").style.background=colour(friends[friend]);
+  paint($("hav"),friend);
+}
+
+/* Blocking */
+async function block(id,n){
+  if(!id||!confirm("Block "+n+"? They can't message, call or add you.")) return;
+  const up={["blocks/"+me+"/"+id]:n,["friends/"+me+"/"+id]:null,["friends/"+id+"/"+me]:null,
+    ["requests/"+me+"/"+id]:null,["requests/"+id+"/"+me]:null};
+  for(const g in invites) if(invites[g].from===id) up["invites/"+me+"/"+g]=null;
+  if(call&&call.peer===id) end();
+  if(friend===id) $("back").onclick();
+  try{await update(r("/"),up);say(n+" blocked")}catch(e){fail(e)}
+}
+
+/* Chat list: invites, block buttons, pictures */
+const oldList=list;
+list=function(){
+  oldList();
+  const c=$("list"),rows=[...c.querySelectorAll(".row")];
+  Object.keys(requests).forEach((id,i)=>btn("Block",rows[i],()=>block(id,requests[id])));
+  for(const id in friends){
+    watchPic(id);
+    for(const row of rows) if(row.querySelector("b").textContent.replace("📌 ","")===friends[id]) paint(row.querySelector(".av"),id);
+  }
+  const top=document.createElement("div");
+  for(const g in invites){
+    const v=invites[g],row=el("div","",top,"row");
+    el("small",v.by+" invited you to "+v.name,row,"info");
+    btn("Join",row,()=>update(r("/"),{["groups/"+g+"/info/members/"+me]:name,["userGroups/"+me+"/"+g]:v.name,["invites/"+me+"/"+g]:null}).catch(fail)).className="on";
+    btn("✕",row,()=>remove(r("invites/"+me+"/"+g)).catch(fail));
+  }
+  c.prepend(top);
+  for(const id in blocked) btn("Unblock "+blocked[id],c,()=>remove(r("blocks/"+me+"/"+id)).catch(fail));
+};
+$("search").oninput=()=>list();
+
+/* Groups now send invites */
+$("gok").onclick=async()=>{
+  const ids=[...$("picks").querySelectorAll("input:checked")].map(i=>i.value);
+  const g=adding||push(r("groups")).key,title=adding?groups[g]:$("gname").value.trim();
+  if(!title||!ids.length) return say("Add a group name and pick at least one friend");
+  $("gdlg").close();
+  try{
+    if(!adding) await update(r("/"),{["groups/"+g+"/info"]:{name:title,owner:me,members:{[me]:name}},["userGroups/"+me+"/"+g]:title});
+    let sent=0;
+    for(const id of ids) await set(r("invites/"+id+"/"+g),{name:title,from:me,by:name}).then(()=>sent++,()=>{});
+    $("addrow").hidden=true;
+    if(!adding) openChat(g);
+    say("Invites sent: "+sent+" of "+ids.length);
+  }catch(e){fail(e)}
+};
+
+/* Profile picture */
+const picker=document.createElement("input");
+picker.type="file";picker.accept="image/*";
+picker.onchange=async()=>{
+  const f=picker.files[0];
+  picker.value="";
+  if(!f) return;
+  try{
+    const img=new Image();img.src=URL.createObjectURL(f);await img.decode();
+    const cv=document.createElement("canvas"),s=Math.min(img.width,img.height);
+    cv.width=cv.height=160;
+    cv.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,160,160);
+    await set(r("avatars/"+me),cv.toDataURL("image/jpeg",.7));
+    URL.revokeObjectURL(img.src);
+    say("Profile picture saved");
+  }catch(e){fail(e)}
+};
+$("out").before(Object.assign(document.createElement("button"),{id:"mypic",textContent:"My photo",onclick:()=>picker.click()}));
+
+/* Search inside a chat */
+const box=document.createElement("input");
+box.id="find";box.placeholder="Search this chat";box.hidden=true;
+$("chat").before(box);
+const findBtn=document.createElement("button");
+findBtn.id="findbtn";findBtn.textContent="🔍";findBtn.setAttribute("aria-label","Search chat");
+$("kill").before(findBtn);
+findBtn.onclick=()=>{
+  if(!friend) return;
+  box.hidden=!box.hidden;find=box.value="";
+  if(box.hidden) return draw(true);
+  limit=1000;listen();box.focus();
+};
+box.oninput=()=>{find=box.value.trim().toLowerCase();draw()};
+
+const oldDraw=draw;
+draw=function(toEnd){
+  oldDraw(toEnd);
+  const c=$("chat");
+  c.querySelectorAll(".msg").forEach((d,i)=>{
+    const m=msgs[i];
+    if(m.edited) d.querySelector("time").prepend("edited ");
+    d.hidden=!!blocked[m.from]||(!!find&&!(!m.img&&!m.aud&&parts(m.text)[1].toLowerCase().includes(find)));
+  });
+  if(find) c.querySelectorAll(".day,.more").forEach(e=>e.hidden=true);
+};
+const oldLeave=leave;
+leave=function(){oldLeave();find=box.value="";box.hidden=true};
+const oldOpen=openChat;
+openChat=function(id){oldOpen(id);header()};
+
+/* Edit and block buttons */
+const editBtn=btn("Edit",$("sheet"),()=>{
+  $("sheet").close();
+  const [quote,text]=parts(picked.text),to=friend,key=picked.key;
+  const next=prompt("Edit message",text)?.trim();
+  if(!next||next===text) return;
+  update(r(path(to)+"/"+key),{text:(quote?"↩ "+quote+"\n"+next:next).slice(0,500),edited:true}).catch(fail);
+});
+const blockSender=btn("Block sender",$("sheet"),()=>{
+  $("sheet").close();
+  block(picked.from,info.members?.[picked.from]||friends[picked.from]||"this person");
+});
+$("doclose").before(editBtn,blockSender);
+const showSheet=$("sheet").showModal.bind($("sheet"));
+$("sheet").showModal=()=>{
+  editBtn.hidden=picked.from!==me||!!picked.img||!!picked.aud;
+  blockSender.hidden=picked.from===me;
+  showSheet();
+};
+const menuBlock=btn("Block",$("menu"),()=>{$("menu").close();block(friend,friends[friend])});
+$("menuclose").before(menuBlock);
+const showMenu=$("menu").showModal.bind($("menu"));
+$("menu").showModal=()=>{menuBlock.hidden=!!groups[friend];showMenu()};
+
+onAuthStateChanged(auth,user=>{
+  xs.forEach(f=>f());xs=[];blocked={};invites={};pics={};watched={};
+  if(!user) return;
+  xs.push(onValue(r("blocks/"+user.uid),s=>{blocked=s.val()||{};list();if(msgs.length) draw()},fail),
+    onValue(r("invites/"+user.uid),s=>{invites=s.val()||{};list()},fail));
+  watchPic(user.uid);
+});
 </script>
 </body>
 </html>
