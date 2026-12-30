@@ -1013,6 +1013,68 @@ leave=function(){videoLeave();player.close()};
   urls:["turn:global.relay.metered.ca:80","turn:global.relay.metered.ca:80?transport=tcp","turn:global.relay.metered.ca:443","turns:global.relay.metered.ca:443?transport=tcp"],
   username:"0e1833b2a7525adf938d454c",
   credential:"PASTE_PASSWORD_HERE"
+    /* ===== BUBBL: new call screen, screen share, faster connect ===== */
+{
+document.head.insertAdjacentHTML("beforeend",`<style>
+#callbar:not([hidden]){display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;padding:calc(30px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));background:#0b0b0d}
+#callbar #callav{width:min(200px,45vw)!important;height:auto;aspect-ratio:1;margin:8vh auto 0}
+#callbar #callname{margin:0}
+#pad{position:relative;margin-top:auto;display:grid;grid-template-columns:repeat(3,90px);justify-content:center;gap:16px 8px;padding:20px 12px;border-radius:36px;background:#222c}
+#callbar.video>#pad{display:grid}
+#callbar #pad button{min-width:0;margin:0;padding:0;background:none;color:#fff;font-size:13px;border-radius:12px}
+#pad button::before{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 6px;border-radius:50%;background:#000a;font-size:28px;content:"🔄"}
+#mute::before{content:"🎙️"!important}#cam::before{content:"📹"!important}#share::before{content:"🖥️"!important}
+#ans::before{content:"📞"!important;background:#1faa62!important}
+#end::before{content:"📞"!important;background:#d9364c!important;transform:rotate(135deg)}
+#callbar.video #audio{object-fit:contain}
+</style>`);
+const pad=document.createElement("div");pad.id="pad";
+pad.append(...$("callbar").querySelectorAll("button"));
+$("callbar").append(pad);
+let screen;
+const share=document.createElement("button");
+share.id="share";share.textContent="Share screen";share.hidden=true;
+$("end").before(share);
+const sender=c=>c.pc.getSenders().find(s=>s.track?.kind==="video");
+const stopShare=()=>{
+  if(!screen) return;
+  screen.getTracks().forEach(t=>t.stop());screen=null;
+  share.textContent="Share screen";
+  if(call?.pc) sender(call)?.replaceTrack(call.mic.getVideoTracks()[0]).catch(fail);
+};
+share.onclick=async()=>{
+  if(screen) return stopShare();
+  const c=call;
+  try{
+    const s=await navigator.mediaDevices.getDisplayMedia({video:true});
+    if(call!==c) return s.getTracks().forEach(t=>t.stop());
+    screen=s;
+    const t=s.getVideoTracks()[0];
+    t.onended=stopShare;
+    await sender(c).replaceTrack(t);
+    share.textContent="Stop sharing";
+  }catch(e){if(e.name!=="NotAllowedError") fail(e)}
+};
+pad.addEventListener("click",e=>{if(e.target.textContent==="Flip camera") stopShare()},true);
+const lastBar=bar;
+bar=function(text,ringing){
+  lastBar(text,ringing);
+  share.hidden=!(navigator.mediaDevices?.getDisplayMedia&&call.video&&call.mic);
+};
+const lastEnd=end;
+end=function(msg){stopShare();share.hidden=true;lastEnd(msg)};
+
+describe=async function(c,d){
+  const pc=c.pc;
+  await new Promise((done,no)=>{
+    pc.addEventListener("icecandidate",e=>{if(e.candidate?.type==="relay") setTimeout(done,300)});
+    pc.addEventListener("icegatheringstatechange",()=>{if(pc.iceGatheringState==="complete") done()});
+    pc.setLocalDescription(d).catch(no);
+    setTimeout(done,3000);
+  });
+  return pc.localDescription.sdp;
+};
+}
 });
 </script>
 </body>
