@@ -139,6 +139,7 @@ video{position:absolute;width:1px;height:1px;opacity:0}
 .react{width:100%;font-size:15px}
 #reacts{display:flex;justify-content:space-between;font-size:28px;cursor:pointer}
 #fwd button{display:block;width:220px;margin:6px 0}
+#menu button{display:block;width:220px;margin:6px 0}#gname{border:1px solid var(--line);width:240px}#picks{max-height:45vh;overflow-y:auto;margin:8px 0}#picks label{display:flex;gap:10px;padding:9px 4px}.sender{font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -156,7 +157,7 @@ video{position:absolute;width:1px;height:1px;opacity:0}
 <aside id="side">
 <header><strong class="logo">BUBBL</strong><button id="out">Log out</button></header>
 <input id="search" placeholder="Search chats" autocorrect="off" autocapitalize="none">
-<div id="addrow" hidden><input id="code" placeholder="Friend's username" maxlength="20" autocorrect="off" autocapitalize="none"><button id="addgo" class="on">Add</button></div>
+<div id="addrow" hidden><input id="code" placeholder="Friend's username" maxlength="20" autocorrect="off" autocapitalize="none"><button id="addgo" class="on">Add</button><button id="newgroup">New group</button></div>
 <div id="list"></div>
 <button id="add" aria-label="Add friend">＋</button>
 </aside>
@@ -171,8 +172,9 @@ video{position:absolute;width:1px;height:1px;opacity:0}
 </div>
 <p id="status"></p>
 <dialog id="sheet"><div id="reacts"><span>👍</span><span>❤️</span><span>😂</span><span>😮</span><span>😢</span><span>🙏</span></div><button id="doreply">Reply</button><button id="docopy">Copy</button><button id="dofwd">Forward</button><button id="dodel">Delete for everyone</button><button id="doclose">Cancel</button></dialog>
-<dialog id="menu"><button id="remove" class="on">Remove friend</button> <button id="menuclose">Cancel</button></dialog>
+<dialog id="menu"><button id="pin"></button><button id="addmember">Add member</button><button id="remove" class="on">Remove friend</button> <button id="menuclose">Cancel</button></dialog>
 <dialog id="fwd"></dialog>
+<dialog id="gdlg"><input id="gname" placeholder="Group name" maxlength="30"><div id="picks"></div><button id="gok" class="on">Done</button> <button id="gno">Cancel</button></dialog>
 <dialog id="viewer"><img alt="Photo"></dialog>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -208,7 +210,7 @@ history.replaceState(null,"");
 const fail=e=>say(friendly[e.code]||friendly[e.name]||"Problem: "+(e.code||e.message));
 const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-let theirs={},theirRead=0,online,isTyping=false,typingTimer,sentRead={},chatStops=[],me,name,friend,friends={},requests={},stops=[],stopChat,previews={},unread={},watching={},drafts={},pending=new Set(),reply="",picked,limit=50,msgs=[];
+let groups={},info={},theirs={},theirRead=0,online,isTyping=false,typingTimer,sentRead={},chatStops=[],me,name,friend,friends={},requests={},stops=[],stopChat,previews={},unread={},watching={},drafts={},pending=new Set(),reply="",picked,limit=50,msgs=[];
 
 function el(tag,text,parent,cls){
   const e=document.createElement(tag);
@@ -229,7 +231,9 @@ function parts(t=""){
   const i=t.indexOf("\n");
   return t.startsWith("↩ ")&&i>0?[t.slice(2,i),t.slice(i+1)]:["",t];
 }
-const path=id=>"chats/"+[me,id].sort().join("/");
+const chats=()=>({...friends,...groups});
+const pinned=id=>load("pin:"+me+":"+id)==="1";
+const path=id=>groups[id]?"groups/"+id+"/messages":"chats/"+[me,id].sort().join("/");
 function seen(id){
   if(previews[id]) save("seen:"+me+":"+id,previews[id].at);
   unread[id]=0;
@@ -242,7 +246,7 @@ function badge(){
 }
 function markRead(id){
   const m=theirs[id];
-  if(!m||document.hidden||sentRead[id]===m.at) return;
+  if(groups[id]||!m||document.hidden||sentRead[id]===m.at) return;
   sentRead[id]=m.at;
   set(r("read/"+me+"/"+id),m.at).catch(()=>{delete sentRead[id]});
 }
@@ -265,8 +269,9 @@ function follow(id){
 }
 const presence=()=>me&&set(r("status/"+me),document.hidden?serverTimestamp():true).catch(()=>{});
 function watch(){
-  for(const id in watching) if(!friends[id]){watching[id]();delete watching[id];delete previews[id];delete unread[id]}
-  for(const id in friends) if(!watching[id])
+  const all=chats();
+  for(const id in watching) if(!all[id]){watching[id]();delete watching[id];delete previews[id];delete unread[id]}
+  for(const id in all) if(!watching[id])
     watching[id]=onValue(query(r(path(id)),limitToLast(30)),s=>{
       const a=[];s.forEach(m=>{a.push(m.val())});
       const last=a.at(-1)||null,old=previews[id],key="seen:"+me+":"+id;
@@ -284,7 +289,8 @@ function list(){
   c.innerHTML="";
   const person=(label,sub,time,count)=>{
     const row=el("div","",c,"row");
-    el("div",label[0].toUpperCase(),row,"av").style.background=colour(label);
+    const plain=label.replace("📌 ","");
+    el("div",[...plain][0].toUpperCase(),row,"av").style.background=colour(plain);
     const info=el("div","",row,"info");
     const top=el("div","",info,"line"),low=el("div","",info,"line");
     el("b",label,top);el("time",time,top);
@@ -301,14 +307,15 @@ function list(){
       ["requests/"+id+"/"+me]:null}).catch(fail);
     el("button","✕",row).onclick=()=>remove(r("requests/"+me+"/"+id)).catch(fail);
   }
-  Object.keys(friends)
-    .filter(id=>friends[id].includes(find))
-    .sort((a,b)=>(previews[b]?.at||0)-(previews[a]?.at||0))
+  const all=chats();
+  Object.keys(all)
+    .filter(id=>all[id].toLowerCase().includes(find))
+    .sort((a,b)=>pinned(b)-pinned(a)||(previews[b]?.at||0)-(previews[a]?.at||0))
     .forEach(id=>{
       const m=previews[id];
       const sub=drafts[id]?"Draft: "+drafts[id]:!m?"Tap to say hi":(m.from===me?"✓ ":"")+(m.img?"📷 Photo":parts(m.text)[1]);
       const when=!m?"":dayName(m.at)==="Today"?clock(m.at):dayName(m.at);
-      const row=person(friends[id],sub,when,unread[id]);
+      const row=person((pinned(id)?"📌 ":"")+all[id],sub,when,unread[id]);
       if(id===friend) row.classList.add("active");
       row.onclick=()=>{if(id!==friend) openChat(id)};
     });
@@ -340,7 +347,7 @@ function leave(){
   stopChat=friend=null;
   $("box").value="";
   setReply("");grow();
-  $("sheet").close();$("viewer").close();$("menu").close();
+  $("sheet").close();$("viewer").close();$("menu").close();$("gdlg").close();
   $("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=$("hav").hidden=$("bar").hidden=$("down").hidden=true;
   $("title").textContent="";document.body.classList.remove("inchat");
 }
@@ -352,9 +359,9 @@ function openChat(id){
   leave();
   friend=id;limit=50;document.body.classList.add("inchat");
   typing(true);say("");
-  $("title").textContent=friends[id];
-  $("hav").textContent=friends[id][0].toUpperCase();
-  $("hav").style.background=colour(friends[id]);
+  $("title").textContent=chats()[id];
+  $("hav").textContent=[...chats()[id]][0].toUpperCase();
+  $("hav").style.background=colour(chats()[id]);
   $("hav").hidden=$("bar").hidden=$("call").hidden=$("back").hidden=$("kill").hidden=$("pic").hidden=false;
     $("box").value=drafts[id]||"";
   $("box").placeholder="Message";
@@ -362,7 +369,15 @@ function openChat(id){
   delete drafts[id];grow();
     $("chat").innerHTML="";
   seen(id);
-  follow(id);
+  theirRead=0;info={};
+  if(groups[id]){
+    $("call").hidden=true;
+    chatStops=[onValue(r("groups/"+id+"/info"),s=>{
+      info=s.val()||{};
+      $("sub").textContent=Object.values(info.members||{}).join(", ");
+      if(msgs.length) draw();
+    },()=>{})];
+  }else follow(id);
   list();
   if(!history.state) history.pushState({chat:1},"");
   listen(true);
@@ -387,6 +402,10 @@ function draw(toEnd){
     const d=el("div","",c,"msg"+(mine?" me":"")+(from!==m.from?" first":""));
     from=m.from;
     const [quote,text]=parts(m.text);
+    if(groups[friend]&&!mine&&d.classList.contains("first")){
+      const n=info.members?.[m.from]||"Former member";
+      el("div",n,d,"sender").style.color=colour(n);
+    }
     if(m.img&&m.img.startsWith("data:image/jpeg;base64,")){
       const i=el("img","",d);i.alt="Photo";
       i.onload=()=>{if(stick) c.scrollTop=c.scrollHeight};
@@ -623,7 +642,7 @@ onAuthStateChanged(auth,async user=>{
   stops.forEach(f=>f());stops=[];
   Object.values(watching).forEach(f=>f());
   leave();
-  friends={};requests={};watching={};previews={};unread={};drafts={};badge();sentRead={};theirs={};
+  friends={};groups={};requests={};watching={};previews={};unread={};drafts={};badge();sentRead={};theirs={};
   $("search").value="";
   $("code").value="";$("addrow").hidden=true;$("list").innerHTML="";
   const on=!!user;
@@ -638,9 +657,10 @@ onAuthStateChanged(auth,async user=>{
   }catch(e){return fail(e)}
   home();
   stops=[
+    onValue(r("userGroups/"+me),s=>{groups=s.val()||{};watch();if(friend&&!chats()[friend]) home();else list()},fail),
     onValue(r(".info/serverTimeOffset"),s=>{offset=s.val()||0}),
     onValue(r(".info/connected"),s=>{if(s.val()) onDisconnect(r("status/"+me)).set(serverTimestamp()).then(presence).catch(()=>{})}),
-    onValue(r("friends/"+me),s=>{friends=s.val()||{};watch();if(friend&&!friends[friend]) home();else list()},fail),
+    onValue(r("friends/"+me),s=>{friends=s.val()||{};watch();if(friend&&!chats()[friend]) home();else list()},fail),
     onValue(r("calls/"+me),incoming,fail),
     onValue(r("requests/"+me),s=>{requests=s.val()||{};list()},fail)
   ];
@@ -674,12 +694,54 @@ $("send").onpointerdown=e=>e.preventDefault();
 $("send").onclick=send;
 $("pic").onclick=()=>$("file").click();
 $("file").onchange=photo;
-$("kill").onclick=()=>$("menu").showModal();
+let adding;
+function pickMembers(group){
+  adding=group;
+  $("gname").hidden=!!group;$("gname").value="";
+  const box=$("picks");box.textContent="";
+  for(const id in friends){
+    if(group&&info.members?.[id]) continue;
+    const l=el("label","",box),t=el("input","",l);
+    t.type="checkbox";t.value=id;l.append(friends[id]);
+  }
+  if(!box.children.length) el("p","No friends to add",box);
+  $("gdlg").showModal();
+}
+$("newgroup").onclick=()=>pickMembers();
+$("addmember").onclick=()=>{$("menu").close();pickMembers(friend)};
+$("gno").onclick=()=>$("gdlg").close();
+$("gok").onclick=async()=>{
+  const ids=[...$("picks").querySelectorAll("input:checked")].map(i=>i.value);
+  const g=adding||push(r("groups")).key,title=adding?groups[g]:$("gname").value.trim();
+  if(!title||!ids.length) return say("Add a group name and pick at least one friend");
+  const up={},members={[me]:name};
+  for(const id of ids){
+    members[id]=friends[id];
+    up["userGroups/"+id+"/"+g]=title;
+    if(adding) up["groups/"+g+"/info/members/"+id]=friends[id];
+  }
+  if(!adding){up["groups/"+g+"/info"]={name:title,owner:me,members};up["userGroups/"+me+"/"+g]=title}
+  $("gdlg").close();
+  try{await update(r("/"),up);$("addrow").hidden=true;if(!adding) openChat(g)}catch(e){fail(e)}
+};
+$("kill").onclick=()=>{
+  $("pin").textContent=pinned(friend)?"Unpin chat":"Pin chat";
+  $("addmember").hidden=!(groups[friend]&&info.owner===me);
+  $("remove").textContent=groups[friend]?"Leave group":"Remove friend";
+  $("menu").showModal();
+};
+$("pin").onclick=()=>{save("pin:"+me+":"+friend,pinned(friend)?"0":"1");$("menu").close();list()};
 $("menuclose").onclick=()=>$("menu").close();
 $("remove").onclick=()=>{
   const id=friend;
   $("menu").close();
-  if(!id||!confirm("Remove this friend?")) return;
+  if(!id) return;
+  if(groups[id]){
+    if(!confirm("Leave this group?")) return;
+    $("back").onclick();
+    return update(r("/"),{["groups/"+id+"/info/members/"+me]:null,["userGroups/"+me+"/"+id]:null}).catch(fail);
+  }
+  if(!confirm("Remove this friend?")) return;
   if(call&&call.peer===id) end();
   $("back").onclick();
   update(r("/"),{["friends/"+me+"/"+id]:null,["friends/"+id+"/"+me]:null}).catch(fail);
@@ -687,7 +749,7 @@ $("remove").onclick=()=>{
 $("pass").onkeydown=e=>{if(e.key==="Enter") enter(false)};
 $("box").oninput=()=>{
   grow();
-  if(!friend) return;
+  if(!friend||groups[friend]) return;
   if(!$("box").value) return stopTyping();
   if(!isTyping){
     isTyping=true;
@@ -716,10 +778,11 @@ $("dofwd").onclick=()=>{
   const box=$("fwd"),{img,aud,text}=picked;
   $("sheet").close();box.textContent="";
   el("p","Forward to",box);
-  for(const id in friends) el("button",friends[id],box).onclick=()=>{
+  const all=chats();
+  for(const id in all) el("button",all[id],box).onclick=()=>{
     box.close();
     post(id,img?{text,img}:aud?{text,aud}:{text:parts(text)[1]});
-    say("Forwarded to "+friends[id]);
+    say("Forwarded to "+all[id]);
   };
   el("button","Cancel",box,"on").onclick=()=>box.close();
   box.showModal();
