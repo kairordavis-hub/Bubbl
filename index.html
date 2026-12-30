@@ -952,6 +952,24 @@ onAuthStateChanged(auth,user=>{
     onValue(r("invites/"+user.uid),s=>{invites=s.val()||{};list()},fail));
   watchPic(user.uid);
 });
+  /* Delete group (creator only) */
+const delGroup=btn("Delete group",$("menu"),async()=>{
+  const g=friend;
+  $("menu").close();
+  if(!g||!confirm("Delete this group and all its messages for everyone?")) return;
+  try{
+    const members=(await get(r("groups/"+g+"/info/members"))).val()||{};
+    const up={["groups/"+g]:null,["userGroups/"+me+"/"+g]:null};
+    for(const id in members) up["userGroups/"+id+"/"+g]=null;
+    for(const id in friends) up["invites/"+id+"/"+g]=null;
+    if(friend===g) $("back").onclick();
+    await update(r("/"),up);
+    say("Group deleted");
+  }catch(e){fail(e)}
+});
+$("menuclose").before(delGroup);
+const showGroupMenu=$("menu").showModal.bind($("menu"));
+$("menu").showModal=()=>{delGroup.hidden=!groups[friend]||info.owner!==me;showGroupMenu()};
 </script>
 </body>
 </html>
